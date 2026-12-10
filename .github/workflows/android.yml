@@ -9,11 +9,17 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: refs/heads/main
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Checkout SHA-256 repository
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "$REPO_URL"
+          git -c protocol.version=2 fetch --no-tags origin refs/heads/main
+          git checkout --detach "$EXPECTED_COMMIT"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
