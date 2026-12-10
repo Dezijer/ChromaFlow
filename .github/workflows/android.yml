@@ -27,8 +27,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Verify Android SDK
+        run: |
+          sdkmanager --version
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
       - name: Test beat detector
         run: |
           mkdir -p /tmp/chromaflow-test
@@ -40,6 +47,7 @@ jobs:
         with:
           name: ChromaFlow-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Lint
         run: gradle :app:lintDebug --stacktrace
         continue-on-error: true
