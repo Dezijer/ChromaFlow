@@ -2,6 +2,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,12 +14,13 @@ jobs:
       - name: Checkout SHA-256 repository
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
+          BUILD_REF: ${{ github.ref }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
         run: |
           set -euo pipefail
           git init --object-format=sha256 .
           git remote add origin "$REPO_URL"
-          git -c protocol.version=2 fetch --no-tags origin refs/heads/main
+          git -c protocol.version=2 fetch --no-tags origin "$BUILD_REF"
           git checkout --detach "$EXPECTED_COMMIT"
           test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
       - uses: actions/setup-java@v5

@@ -39,7 +39,14 @@ public final class MediaListener extends NotificationListenerService {
                 if(notification.extras==null||!notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))continue;
                 Icon icon=notification.getLargeIcon();if(icon!=null){Drawable d=icon.loadDrawable(this);if(d!=null){b=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);d.setBounds(0,0,128,128);d.draw(c);break;}}
             }
-            if(b==null)return;
+            if(b==null){
+                File file=artwork(this);
+                if(key.equals(lastKey)&&!file.exists())return;
+                new AtomicFile(file).delete();
+                lastKey=key;lastHash=0;
+                publishTrack(title,artist);
+                return;
+            }
             Bitmap small=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888);
             Canvas canvas=new Canvas(small);canvas.drawColor(Color.BLACK);
             int side=Math.min(b.getWidth(),b.getHeight()),x=(b.getWidth()-side)/2,y=(b.getHeight()-side)/2;
@@ -49,8 +56,11 @@ public final class MediaListener extends NotificationListenerService {
             AtomicFile f=new AtomicFile(artwork(this));FileOutputStream out=f.startWrite();
             try{if(!small.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode failed");f.finishWrite(out);}catch(Exception e){f.failWrite(out);throw e;}
             lastKey=key;lastHash=hash;
-            getSharedPreferences("flow",MODE_PRIVATE).edit().putString("track",(artist==null?"":artist+" — ")+(title==null?"Unknown track":title)).putLong("artVersion",System.currentTimeMillis()).apply();
+            publishTrack(title,artist);
         }catch(Exception e){Log.w("ChromaFlow","Media artwork unavailable",e);}
+    }
+    private void publishTrack(String title,String artist){
+        getSharedPreferences("flow",MODE_PRIVATE).edit().putString("track",(artist==null?"":artist+" — ")+(title==null?"Unknown track":title)).putLong("artVersion",System.currentTimeMillis()).apply();
     }
     static Bitmap load(Context c){try(FileInputStream in=new AtomicFile(artwork(c)).openRead()){return BitmapFactory.decodeStream(in);}catch(Exception ignored){return null;}}
 }
